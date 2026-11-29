@@ -1,6 +1,6 @@
 
-from fastapi import FastAPI, status
-from pydantic import BaseModel
+from fastapi import FastAPI, status, Depends
+from pydantic import BaseModel, Field, EmailStr,field_validator
 
 # Create the NECHO API application
 app = FastAPI(
@@ -31,9 +31,21 @@ class CareerGoalResponse(BaseModel):
 
 
 class StudentCreate(BaseModel):
-    name: str
-    department: str
-    current_year: int
+    name: str = Field(min_length=2, max_length=50)
+    email: EmailStr
+    department: str = Field(min_length=2, max_length=100)
+    current_year: int = Field(ge=1, le=6)
+    age: int = Field(ge=16, le=100)
+
+    @field_validator("name", "department")
+    @classmethod
+    def validate_text_fields(cls, value):
+        value = value.strip()
+
+        if not value:
+            raise ValueError("This field cannot be empty or contain only spaces")
+
+        return value
 class StudentUpdate(BaseModel):
     name: str
     department: str
@@ -73,7 +85,14 @@ async def chat(request: ChatRequest):
         "reply": "NECHO received your message successfully!"
     }
 
-
+def get_student_filters(
+    department: str = "all",
+    year: int = 1
+):
+    return {
+        "department": department,
+        "year": year
+    }
 # ==============================
 # STUDENT ENDPOINTS
 # ==============================
