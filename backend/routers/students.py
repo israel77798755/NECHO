@@ -1,0 +1,178 @@
+
+from fastapi import APIRouter, Depends, status
+from pydantic import BaseModel, Field, EmailStr, field_validator
+
+
+# Create the student router
+router = APIRouter(
+    prefix="/students",
+    tags=["Students"]
+)
+
+
+# ==============================
+# PYDANTIC MODELS
+# ==============================
+
+class CareerGoalRequest(BaseModel):
+    career_goal: str
+    current_year: int
+
+
+class CareerGoalResponse(BaseModel):
+    student_id: int
+    career_goal: str
+    current_year: int
+    message: str
+
+
+class StudentCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=50)
+    email: EmailStr
+    department: str = Field(min_length=2, max_length=100)
+    current_year: int = Field(ge=1, le=6)
+    age: int = Field(ge=16, le=100)
+
+    @field_validator("name", "department")
+    @classmethod
+    def validate_text_fields(cls, value):
+        value = value.strip()
+
+        if not value:
+            raise ValueError(
+                "This field cannot be empty or contain only spaces"
+            )
+
+        return value
+
+
+class StudentUpdate(BaseModel):
+    name: str
+    department: str
+    current_year: int
+
+
+class StudentPartialUpdate(BaseModel):
+    name: str | None = None
+    department: str | None = None
+    current_year: int | None = None
+
+
+# ==============================
+# DEPENDENCY
+# ==============================
+
+def get_student_filters(
+    department: str = "all",
+    year: int = 1
+):
+    return {
+        "department": department,
+        "year": year
+    }
+
+
+# ==============================
+# STUDENT ENDPOINTS
+# ==============================
+
+@router.get("")
+async def get_students(
+    filters: dict = Depends(get_student_filters)
+):
+    return {
+        "message": "Student information retrieved successfully",
+        "department": filters["department"],
+        "year": filters["year"]
+    }
+
+
+@router.post("")
+async def create_student(student: StudentCreate):
+    return {
+        "message": "Student information received successfully",
+        "student": student
+    }
+
+
+@router.put("/{student_id}")
+async def update_student(
+    student_id: int,
+    student: StudentUpdate
+):
+    return {
+        "message": "Student replacement information received successfully",
+        "student_id": student_id,
+        "updated_student": student
+    }
+
+
+@router.patch("/{student_id}")
+async def partial_update_student(
+    student_id: int,
+    student: StudentPartialUpdate
+):
+    return {
+        "message": "Student partial update information received successfully",
+        "student_id": student_id,
+        "updated_fields": student.model_dump(exclude_unset=True)
+    }
+
+
+@router.delete("/{student_id}")
+async def delete_student(student_id: int):
+    return {
+        "message": "Student deletion request received successfully",
+        "student_id": student_id
+    }
+
+
+@router.get("/{student_id}")
+async def get_student(student_id: int):
+    return {
+        "student_id": student_id,
+        "message": "Student information retrieved successfully"
+    }
+
+
+@router.post(
+    "/{student_id}/career-goal",
+    response_model=CareerGoalResponse,
+    status_code=status.HTTP_201_CREATED
+)
+async def save_career_goal(
+    student_id: int,
+    request: CareerGoalRequest
+):
+    return {
+        "student_id": student_id,
+        "career_goal": request.career_goal,
+        "current_year": request.current_year,
+        "message": "Career goal received successfully"
+    }
+
+
+@router.get("/{student_id}/courses/{course_id}")
+async def get_student_course(
+    student_id: int,
+    course_id: int
+):
+    return {
+        "student_id": student_id,
+        "course_id": course_id,
+        "message": "Student course information retrieved successfully"
+    }
+
+
+@router.get("/{student_id}/courses/{course_id}/progress")
+async def get_course_progress(
+    student_id: int,
+    course_id: int,
+    include_progress: bool = True
+):
+    return {
+        "student_id": student_id,
+        "course_id": course_id,
+        "include_progress": include_progress,
+        "message": "Course progress retrieved successfully"
+    }
