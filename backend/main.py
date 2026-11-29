@@ -1,10 +1,15 @@
-
+import os
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from backend.routers.students import router as students_router
 from backend.routers.chat import router as chat_router
 
+# Load environment variables from .env
+load_dotenv()
 
+# Read the Gemini API key
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 # Create the NECHO API application
 app = FastAPI(
     title="NECHO API",
@@ -62,6 +67,3 @@ async def health_check():
     return {
         "status": "healthy"
     }
-@app.get("/test-error")
-async def test_error():
-    raise RuntimeError("This is a test error")
