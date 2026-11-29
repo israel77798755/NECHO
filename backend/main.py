@@ -1,5 +1,6 @@
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from backend.routers.students import router as students_router
 from backend.routers.chat import router as chat_router
 
@@ -10,7 +11,34 @@ app = FastAPI(
     description="AI-powered technology career guidance platform",
     version="0.1.0"
 )
-
+# Custom HTTP exception handler
+@app.exception_handler(HTTPException)
+async def http_exception_handler(
+    request: Request,
+    exc: HTTPException
+):
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "success": False,
+            "error": exc.detail,
+            "status_code": exc.status_code
+        }
+    )
+# Handle unexpected server errors
+@app.exception_handler(Exception)
+async def general_exception_handler(
+    request: Request,
+    exc: Exception
+):
+    return JSONResponse(
+        status_code=500,
+        content={
+            "success": False,
+            "error": "An unexpected server error occurred",
+            "status_code": 500
+        }
+    )
 
 # Connect routers
 app.include_router(students_router)
@@ -34,3 +62,6 @@ async def health_check():
     return {
         "status": "healthy"
     }
+@app.get("/test-error")
+async def test_error():
+    raise RuntimeError("This is a test error")

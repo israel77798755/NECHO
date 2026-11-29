@@ -1,5 +1,5 @@
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, status, HTTPException
 from pydantic import BaseModel, Field, EmailStr, field_validator
 
 
@@ -129,11 +129,17 @@ async def delete_student(student_id: int):
 
 @router.get("/{student_id}")
 async def get_student(student_id: int):
+
+    if student_id <= 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Student ID must be greater than zero"
+        )
+
     return {
         "student_id": student_id,
         "message": "Student information retrieved successfully"
     }
-
 
 @router.post(
     "/{student_id}/career-goal",
