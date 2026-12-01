@@ -227,12 +227,27 @@ def partial_update_student(
 
 
 @router.delete("/{student_id}")
-async def delete_student(student_id: int):
+def delete_student(
+    student_id: int,
+    db: Session = Depends(get_db)
+):
+    statement = select(Student).where(Student.id == student_id)
+
+    existing_student = db.execute(statement).scalar_one_or_none()
+
+    if existing_student is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Student not found"
+        )
+
+    db.delete(existing_student)
+    db.commit()
+
     return {
-        "message": "Student deletion request received successfully",
+        "message": "Student deleted successfully",
         "student_id": student_id
     }
-
 
 @router.get("/{student_id}")
 async def get_student(student_id: int):
