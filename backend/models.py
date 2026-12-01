@@ -1,4 +1,3 @@
-
 from sqlalchemy import Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -18,12 +17,22 @@ class Student(Base):
         nullable=False,
     )
 
+    email: Mapped[str | None] = mapped_column(
+        String(254),
+        nullable=True,
+    )
+
     department: Mapped[str | None] = mapped_column(
         String(100),
         nullable=True,
     )
 
     year: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+    )
+
+    age: Mapped[int | None] = mapped_column(
         Integer,
         nullable=True,
     )

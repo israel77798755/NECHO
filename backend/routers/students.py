@@ -1,4 +1,8 @@
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
+from backend.database import get_db
+from backend.models import Student
 from fastapi import APIRouter, Depends, status, HTTPException
 from pydantic import BaseModel, Field, EmailStr, field_validator
 
@@ -77,14 +81,14 @@ def get_student_filters(
 # ==============================
 
 @router.get("")
-async def get_students(
-    filters: dict = Depends(get_student_filters)
+def get_students(
+    db: Session = Depends(get_db)
 ):
-    return {
-        "message": "Student information retrieved successfully",
-        "department": filters["department"],
-        "year": filters["year"]
-    }
+    statement = select(Student)
+
+    students = db.execute(statement).scalars().all()
+
+    return students
 
 
 @router.post("")
