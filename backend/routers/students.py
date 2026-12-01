@@ -91,11 +91,33 @@ def get_students(
     return students
 
 
-@router.post("")
-async def create_student(student: StudentCreate):
+@router.post("", status_code=status.HTTP_201_CREATED)
+def create_student(
+    student: StudentCreate,
+    db: Session = Depends(get_db)
+):
+    new_student = Student(
+        name=student.name,
+        email=str(student.email),
+        department=student.department,
+        year=student.current_year,
+        age=student.age
+    )
+
+    db.add(new_student)
+    db.commit()
+    db.refresh(new_student)
+
     return {
-        "message": "Student information received successfully",
-        "student": student
+        "message": "Student created successfully",
+        "student": {
+            "id": new_student.id,
+            "name": new_student.name,
+            "email": new_student.email,
+            "department": new_student.department,
+            "current_year": new_student.year,
+            "age": new_student.age
+        }
     }
 
 
