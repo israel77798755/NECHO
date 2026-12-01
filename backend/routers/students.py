@@ -1,13 +1,23 @@
+
+from fastapi import APIRouter, Depends, status, HTTPException
+from pydantic import (
+    BaseModel,
+    Field,
+    EmailStr,
+    field_validator,
+    ConfigDict,
+)
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
 from backend.models import Student
-from fastapi import APIRouter, Depends, status, HTTPException
-from pydantic import BaseModel, Field, EmailStr, field_validator, ConfigDict
 
 
-# Create the student router
+# ==============================
+# CREATE THE STUDENT ROUTER
+# ==============================
+
 router = APIRouter(
     prefix="/students",
     tags=["Students"]
@@ -48,6 +58,8 @@ class StudentCreate(BaseModel):
             )
 
         return value
+
+
 class StudentResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -61,8 +73,36 @@ class StudentResponse(BaseModel):
     )
     age: int | None
 
-class StudentUpdate(StudentCreate):
-    pass
+
+class StudentCreateResponse(BaseModel):
+    message: str
+    student: StudentResponse
+
+
+class StudentUpdate(BaseModel):
+    name: str = Field(min_length=2, max_length=50)
+    email: EmailStr
+    department: str = Field(min_length=2, max_length=100)
+    current_year: int = Field(ge=1, le=6)
+    age: int = Field(ge=16, le=100)
+
+    @field_validator("name", "department")
+    @classmethod
+    def validate_text_fields(cls, value):
+        value = value.strip()
+
+        if not value:
+            raise ValueError(
+                "This field cannot be empty or contain only spaces"
+            )
+
+        return value
+
+
+class StudentUpdateResponse(BaseModel):
+    message: str
+    student_id: int
+    updated_student: StudentResponse
 
 
 class StudentPartialUpdate(BaseModel):
@@ -81,9 +121,12 @@ class StudentPartialUpdate(BaseModel):
         value = value.strip()
 
         if not value:
-            raise ValueError("This field cannot be empty or contain only spaces")
+            raise ValueError(
+                "This field cannot be empty or contain only spaces"
+            )
 
         return value
+
 
 # ==============================
 # DEPENDENCY
@@ -103,15 +146,25 @@ def get_student_filters(
 # STUDENT ENDPOINTS
 # ==============================
 
+# GET ALL STUDENTS
+
 @router.get("", response_model=list[StudentResponse])
 def get_students(
     db: Session = Depends(get_db)
 ):
     statement = select(Student)
     students = db.execute(statement).scalars().all()
+
     return students
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+
+# CREATE A STUDENT
+
+@router.post(
+    "",
+    status_code=status.HTTP_201_CREATED,
+    response_model=StudentCreateResponse
+)
 def create_student(
     student: StudentCreate,
     db: Session = Depends(get_db)
@@ -130,18 +183,16 @@ def create_student(
 
     return {
         "message": "Student created successfully",
-        "student": {
-            "id": new_student.id,
-            "name": new_student.name,
-            "email": new_student.email,
-            "department": new_student.department,
-            "current_year": new_student.year,
-            "age": new_student.age
-        }
+        "student": new_student
     }
 
 
-@router.put("/{student_id}")
+# UPDATE A STUDENT COMPLETELY
+
+@router.put(
+    "/{student_id}",
+    response_model=StudentUpdateResponse
+)
 def update_student(
     student_id: int,
     student: StudentUpdate,
@@ -169,14 +220,11 @@ def update_student(
     return {
         "message": "Student updated successfully",
         "student_id": existing_student.id,
-        "updated_student": {
-            "name": existing_student.name,
-            "email": existing_student.email,
-            "department": existing_student.department,
-            "current_year": existing_student.year,
-            "age": existing_student.age
-        }
+        "updated_student": existing_student
     }
+
+
+# PARTIALLY UPDATE A STUDENT
 
 @router.patch("/{student_id}")
 def partial_update_student(
@@ -225,6 +273,7 @@ def partial_update_student(
         "message": "Student partially updated successfully",
         "student_id": existing_student.id,
         "updated_student": {
+            "id": existing_student.id,
             "name": existing_student.name,
             "email": existing_student.email,
             "department": existing_student.department,
@@ -233,6 +282,8 @@ def partial_update_student(
         }
     }
 
+
+# DELETE A STUDENT
 
 @router.delete("/{student_id}")
 def delete_student(
@@ -257,6 +308,9 @@ def delete_student(
         "student_id": student_id
     }
 
+
+# GET ONE STUDENT
+
 @router.get("/{student_id}", response_model=StudentResponse)
 def get_student(
     student_id: int,
@@ -278,14 +332,10 @@ def get_student(
             detail="Student not found"
         )
 
-    return {
-        "student_id": student.id,
-        "name": student.name,
-        "email": student.email,
-        "department": student.department,
-        "current_year": student.year,
-        "age": student.age
-    }
+    return student
+
+
+# SAVE A CAREER GOAL
 
 @router.post(
     "/{student_id}/career-goal",
@@ -304,6 +354,8 @@ async def save_career_goal(
     }
 
 
+# GET STUDENT COURSE
+
 @router.get("/{student_id}/courses/{course_id}")
 async def get_student_course(
     student_id: int,
@@ -315,6 +367,8 @@ async def get_student_course(
         "message": "Student course information retrieved successfully"
     }
 
+
+# GET COURSE PROGRESS
 
 @router.get("/{student_id}/courses/{course_id}/progress")
 async def get_course_progress(
