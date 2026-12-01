@@ -104,6 +104,14 @@ class StudentUpdateResponse(BaseModel):
     student_id: int
     updated_student: StudentResponse
 
+class StudentPartialUpdateResponse(BaseModel):
+    message: str
+    student_id: int
+    updated_student: StudentResponse
+
+class StudentDeleteResponse(BaseModel):
+    message: str
+    student_id: int
 
 class StudentPartialUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=50)
@@ -226,7 +234,10 @@ def update_student(
 
 # PARTIALLY UPDATE A STUDENT
 
-@router.patch("/{student_id}")
+@router.patch(
+    "/{student_id}",
+    response_model=StudentPartialUpdateResponse
+)
 def partial_update_student(
     student_id: int,
     student: StudentPartialUpdate,
@@ -285,7 +296,10 @@ def partial_update_student(
 
 # DELETE A STUDENT
 
-@router.delete("/{student_id}")
+@router.delete(
+    "/{student_id}",
+    response_model=StudentDeleteResponse
+)
 def delete_student(
     student_id: int,
     db: Session = Depends(get_db)
