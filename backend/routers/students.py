@@ -55,10 +55,24 @@ class StudentUpdate(StudentCreate):
 
 
 class StudentPartialUpdate(BaseModel):
-    name: str | None = None
-    department: str | None = None
-    current_year: int | None = None
+    name: str | None = Field(default=None, min_length=2, max_length=50)
+    email: EmailStr | None = None
+    department: str | None = Field(default=None, min_length=2, max_length=100)
+    current_year: int | None = Field(default=None, ge=1, le=6)
+    age: int | None = Field(default=None, ge=16, le=100)
 
+    @field_validator("name", "department")
+    @classmethod
+    def validate_text_fields(cls, value):
+        if value is None:
+            return value
+
+        value = value.strip()
+
+        if not value:
+            raise ValueError("This field cannot be empty or contain only spaces")
+
+        return value
 
 # ==============================
 # DEPENDENCY
@@ -157,14 +171,58 @@ def update_student(
     }
 
 @router.patch("/{student_id}")
-async def partial_update_student(
+def partial_update_student(
     student_id: int,
-    student: StudentPartialUpdate
+    student: StudentPartialUpdate,
+    db: Session = Depends(get_db)
 ):
+    statement = select(Student).where(Student.id == student_id)
+
+    existing_student = db.execute(statement).scalar_one_or_none()
+
+    if existing_student is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Student not found"
+        )
+
+    updates = student.model_dump(exclude_unset=True)
+
+    if "name" in updates and updates["name"] is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Student name cannot be null"
+        )
+
+    if "name" in updates:
+        existing_student.name = updates["name"]
+
+    if "email" in updates:
+        email = updates["email"]
+        existing_student.email = str(email) if email is not None else None
+
+    if "department" in updates:
+        existing_student.department = updates["department"]
+
+    if "current_year" in updates:
+        existing_student.year = updates["current_year"]
+
+    if "age" in updates:
+        existing_student.age = updates["age"]
+
+    db.commit()
+    db.refresh(existing_student)
+
     return {
-        "message": "Student partial update information received successfully",
-        "student_id": student_id,
-        "updated_fields": student.model_dump(exclude_unset=True)
+        "message": "Student partially updated successfully",
+        "student_id": existing_student.id,
+        "updated_student": {
+            "name": existing_student.name,
+            "email": existing_student.email,
+            "department": existing_student.department,
+            "current_year": existing_student.year,
+            "age": existing_student.age
+        }
     }
 
 
