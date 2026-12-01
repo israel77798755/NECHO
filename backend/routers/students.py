@@ -50,10 +50,8 @@ class StudentCreate(BaseModel):
         return value
 
 
-class StudentUpdate(BaseModel):
-    name: str
-    department: str
-    current_year: int
+class StudentUpdate(StudentCreate):
+    pass
 
 
 class StudentPartialUpdate(BaseModel):
@@ -122,16 +120,41 @@ def create_student(
 
 
 @router.put("/{student_id}")
-async def update_student(
+def update_student(
     student_id: int,
-    student: StudentUpdate
+    student: StudentUpdate,
+    db: Session = Depends(get_db)
 ):
-    return {
-        "message": "Student replacement information received successfully",
-        "student_id": student_id,
-        "updated_student": student
-    }
+    statement = select(Student).where(Student.id == student_id)
 
+    existing_student = db.execute(statement).scalar_one_or_none()
+
+    if existing_student is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Student not found"
+        )
+
+    existing_student.name = student.name
+    existing_student.email = str(student.email)
+    existing_student.department = student.department
+    existing_student.year = student.current_year
+    existing_student.age = student.age
+
+    db.commit()
+    db.refresh(existing_student)
+
+    return {
+        "message": "Student updated successfully",
+        "student_id": existing_student.id,
+        "updated_student": {
+            "name": existing_student.name,
+            "email": existing_student.email,
+            "department": existing_student.department,
+            "current_year": existing_student.year,
+            "age": existing_student.age
+        }
+    }
 
 @router.patch("/{student_id}")
 async def partial_update_student(
