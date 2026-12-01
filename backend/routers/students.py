@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from backend.database import get_db
 from backend.models import Student
 from fastapi import APIRouter, Depends, status, HTTPException
-from pydantic import BaseModel, Field, EmailStr, field_validator
+from pydantic import BaseModel, Field, EmailStr, field_validator, ConfigDict
 
 
 # Create the student router
@@ -48,7 +48,18 @@ class StudentCreate(BaseModel):
             )
 
         return value
+class StudentResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
 
+    id: int
+    name: str
+    email: EmailStr | None
+    department: str | None
+    current_year: int | None = Field(
+        default=None,
+        validation_alias="year"
+    )
+    age: int | None
 
 class StudentUpdate(StudentCreate):
     pass
@@ -92,16 +103,13 @@ def get_student_filters(
 # STUDENT ENDPOINTS
 # ==============================
 
-@router.get("")
+@router.get("", response_model=list[StudentResponse])
 def get_students(
     db: Session = Depends(get_db)
 ):
     statement = select(Student)
-
     students = db.execute(statement).scalars().all()
-
     return students
-
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_student(
@@ -249,7 +257,7 @@ def delete_student(
         "student_id": student_id
     }
 
-@router.get("/{student_id}")
+@router.get("/{student_id}", response_model=StudentResponse)
 def get_student(
     student_id: int,
     db: Session = Depends(get_db)
