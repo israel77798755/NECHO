@@ -250,17 +250,33 @@ def delete_student(
     }
 
 @router.get("/{student_id}")
-async def get_student(student_id: int):
-
+def get_student(
+    student_id: int,
+    db: Session = Depends(get_db)
+):
     if student_id <= 0:
         raise HTTPException(
-            status_code=400,
+            status_code=status.HTTP_400_BAD_REQUEST,
             detail="Student ID must be greater than zero"
         )
 
+    statement = select(Student).where(Student.id == student_id)
+
+    student = db.execute(statement).scalar_one_or_none()
+
+    if student is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Student not found"
+        )
+
     return {
-        "student_id": student_id,
-        "message": "Student information retrieved successfully"
+        "student_id": student.id,
+        "name": student.name,
+        "email": student.email,
+        "department": student.department,
+        "current_year": student.year,
+        "age": student.age
     }
 
 @router.post(
