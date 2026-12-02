@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
-from backend.models import Student
+from backend.models import Student, CareerGoal
 
 
 # ==============================
@@ -29,14 +29,13 @@ router = APIRouter(
 # ==============================
 
 class CareerGoalRequest(BaseModel):
-    career_goal: str
-    current_year: int
+    career_goal: str = Field(min_length=2, max_length=150)
 
 
 class CareerGoalResponse(BaseModel):
+    id: int
     student_id: int
     career_goal: str
-    current_year: int
     message: str
 
 
@@ -356,15 +355,35 @@ def get_student(
     response_model=CareerGoalResponse,
     status_code=status.HTTP_201_CREATED
 )
-async def save_career_goal(
+def save_career_goal(
     student_id: int,
-    request: CareerGoalRequest
+    request: CareerGoalRequest,
+    db: Session = Depends(get_db)
 ):
+    statement = select(Student).where(Student.id == student_id)
+
+    existing_student = db.execute(statement).scalar_one_or_none()
+
+    if existing_student is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Student not found"
+        )
+
+    new_goal = CareerGoal(
+        career_goal=request.career_goal,
+        student=existing_student
+    )
+
+    db.add(new_goal)
+    db.commit()
+    db.refresh(new_goal)
+
     return {
-        "student_id": student_id,
-        "career_goal": request.career_goal,
-        "current_year": request.current_year,
-        "message": "Career goal received successfully"
+        "id": new_goal.id,
+        "student_id": new_goal.student_id,
+        "career_goal": new_goal.career_goal,
+        "message": "Career goal saved successfully"
     }
 
 

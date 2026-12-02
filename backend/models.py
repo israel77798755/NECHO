@@ -1,5 +1,5 @@
-from sqlalchemy import Integer, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import Integer, String, ForeignKey
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.database import Base
 
@@ -35,4 +35,29 @@ class Student(Base):
     age: Mapped[int | None] = mapped_column(
         Integer,
         nullable=True,
+    )
+    career_goals: Mapped[list["CareerGoal"]] = relationship(
+    back_populates="student",
+    cascade="all, delete-orphan"
+)
+class CareerGoal(Base):
+    __tablename__ = "career_goals"
+
+    id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True
+    )
+
+    career_goal: Mapped[str] = mapped_column(
+        String(150),
+        nullable=False
+    )
+
+    student_id: Mapped[int] = mapped_column(
+        ForeignKey("students.id"),
+        nullable=False
+    )
+
+    student: Mapped["Student"] = relationship(
+        back_populates="career_goals"
     )
