@@ -40,6 +40,10 @@ class Student(Base):
     back_populates="student",
     cascade="all, delete-orphan"
 )
+    github_url: Mapped[str | None] = mapped_column(
+    String(255),
+    nullable=True
+)
 class CareerGoal(Base):
     __tablename__ = "career_goals"
 
