@@ -4,6 +4,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from backend.routers.students import router as students_router
 from backend.routers.chat import router as chat_router
+from backend.routers import auth
 
 # Load environment variables from .env
 load_dotenv()
@@ -48,6 +49,7 @@ async def general_exception_handler(
 # Connect routers
 app.include_router(students_router)
 app.include_router(chat_router)
+app.include_router(auth.router)
 
 
 # ==============================
