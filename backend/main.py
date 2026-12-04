@@ -6,6 +6,9 @@ from backend.routers.students import router as students_router
 from backend.routers.chat import router as chat_router
 from backend.routers import auth
 from fastapi.middleware.cors import CORSMiddleware
+import time
+
+from fastapi import Request
 # Load environment variables from .env
 load_dotenv()
 
@@ -27,6 +30,22 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"]
 )
+@app.middleware("http")
+async def add_process_time_header(
+    request: Request,
+    call_next
+):
+    start_time = time.perf_counter()
+
+    response = await call_next(request)
+
+    process_time = time.perf_counter() - start_time
+
+    response.headers["X-Process-Time"] = str(
+        round(process_time, 4)
+    )
+
+    return response
 # Custom HTTP exception handler
 @app.exception_handler(HTTPException)
 async def http_exception_handler(
