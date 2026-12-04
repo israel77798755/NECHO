@@ -8,7 +8,7 @@ from sqlalchemy.pool import StaticPool
 from backend.main import app
 from backend.database import Base, get_db
 from backend.models import Student, CareerGoal, User
-
+from pathlib import Path
 
 test_engine = create_engine(
     "sqlite://",
@@ -44,3 +44,14 @@ def client():
     app.dependency_overrides.clear()
 
     Base.metadata.drop_all(bind=test_engine)
+@pytest.fixture
+def upload_directory(tmp_path, monkeypatch):
+    from backend.routers import uploads
+
+    monkeypatch.setattr(
+        uploads,
+        "UPLOAD_DIRECTORY",
+        tmp_path
+    )
+
+    return tmp_path

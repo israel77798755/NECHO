@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from backend.routers.students import router as students_router
 from backend.routers.chat import router as chat_router
-from backend.routers import auth
+from backend.routers import auth, uploads
 from fastapi.middleware.cors import CORSMiddleware
 import time
 
@@ -79,6 +79,7 @@ async def general_exception_handler(
 app.include_router(students_router)
 app.include_router(chat_router)
 app.include_router(auth.router)
+app.include_router(uploads.router)
 
 
 # ==============================
