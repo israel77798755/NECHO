@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from backend.routers.students import router as students_router
 from backend.routers.chat import router as chat_router
 from backend.routers import auth
-
+from fastapi.middleware.cors import CORSMiddleware
 # Load environment variables from .env
 load_dotenv()
 
@@ -16,6 +16,16 @@ app = FastAPI(
     title="NECHO API",
     description="AI-powered technology career guidance platform",
     version="0.1.0"
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"]
 )
 # Custom HTTP exception handler
 @app.exception_handler(HTTPException)
