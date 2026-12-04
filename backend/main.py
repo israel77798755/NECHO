@@ -7,8 +7,8 @@ from backend.routers.chat import router as chat_router
 from backend.routers import auth, uploads
 from fastapi.middleware.cors import CORSMiddleware
 import time
+from backend.config import DEBUG, ALLOWED_ORIGINS
 
-from fastapi import Request
 # Load environment variables from .env
 load_dotenv()
 
@@ -18,14 +18,12 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 app = FastAPI(
     title="NECHO API",
     description="AI-powered technology career guidance platform",
-    version="0.1.0"
+    version="0.1.0",
+    debug=DEBUG
 )
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173"
-    ],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"]
@@ -46,7 +44,7 @@ async def add_process_time_header(
     )
 
     return response
-# Custom HTTP exception handler
+# Handle expected HTTP errors
 @app.exception_handler(HTTPException)
 async def http_exception_handler(
     request: Request,
@@ -58,8 +56,11 @@ async def http_exception_handler(
             "success": False,
             "error": exc.detail,
             "status_code": exc.status_code
-        }
+        },
+        headers=exc.headers
     )
+
+
 # Handle unexpected server errors
 @app.exception_handler(Exception)
 async def general_exception_handler(
@@ -70,7 +71,7 @@ async def general_exception_handler(
         status_code=500,
         content={
             "success": False,
-            "error": "An unexpected server error occurred",
+            "error": "Internal server error",
             "status_code": 500
         }
     )
