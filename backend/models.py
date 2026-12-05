@@ -12,6 +12,17 @@ class Student(Base):
         primary_key=True,
     )
 
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id"),
+        unique=True,
+        nullable=True
+    )
+
+    user: Mapped["User | None"] = relationship(
+        back_populates="student"
+    )
+
+
     name: Mapped[str] = mapped_column(
         String(100),
         nullable=False,
@@ -94,3 +105,8 @@ class User(Base):
     default="student",
     nullable=False
 )
+    
+    student: Mapped["Student | None"] = relationship(
+        back_populates="user",
+        uselist=False
+    )

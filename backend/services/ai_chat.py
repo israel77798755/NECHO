@@ -11,6 +11,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from backend.database import get_db
 from backend.models import Student
+import json
+from backend.schemas import CareerRoadmapResponse
 # Define the chatbot node
 def chatbot(state: MessagesState):
     response = model.invoke(state["messages"])
@@ -114,4 +116,61 @@ def get_ai_response(
 
     raise RuntimeError(
         "Gemini returned an unsupported response format."
+    )
+def generate_career_roadmap(
+    career_goal: str,
+    current_level: str,
+    student_context: str | None = None
+) -> CareerRoadmapResponse:
+
+    prompt = f"""
+    You are NECHO, a professional technology career advisor.
+
+    Create a detailed and practical career roadmap.
+
+    Career goal: {career_goal}
+    Current level: {current_level}
+
+    Student information:
+    {student_context or "No additional student information provided."}
+
+    Return ONLY valid JSON using this exact structure:
+
+    {{
+        "career_goal": "Target career",
+        "current_level": "Current level",
+        "total_duration": "Estimated duration",
+        "stages": [
+            {{
+                "title": "Stage title",
+                "description": "What the student will learn",
+                "topics": ["Topic 1", "Topic 2"],
+                "projects": ["Project 1", "Project 2"],
+                "estimated_duration": "4 weeks"
+            }}
+        ]
+    }}
+
+    Make the roadmap progressive, practical, and suitable
+    for the student's current level.
+    """
+
+    response = model.invoke(prompt)
+
+    content = response.content
+
+    if not isinstance(content, str):
+        raise RuntimeError(
+            "Gemini returned an unsupported roadmap format."
+        )
+
+    try:
+        roadmap_data = json.loads(content)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(
+            "Gemini returned invalid JSON for the roadmap."
+        ) from exc
+
+    return CareerRoadmapResponse.model_validate(
+        roadmap_data
     )
