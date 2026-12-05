@@ -1,9 +1,11 @@
 
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
+from backend.models import User
+from backend.security import get_current_user
 from backend.services.ai_chat import get_ai_response
 
 
@@ -30,20 +32,26 @@ class ChatResponse(BaseModel):
     reply: str
 
 
-# AI chat endpoint
+# Protected AI chat endpoint
 @router.post(
     "/chat",
     response_model=ChatResponse
 )
-def chat(request: ChatRequest):
-
+def chat(
+    request: ChatRequest,
+    current_user: User = Depends(get_current_user)
+):
     conversation_id = (
         request.conversation_id or uuid4()
     )
 
+    thread_id = (
+        f"user_{current_user.id}_conversation_{conversation_id}"
+    )
+
     reply = get_ai_response(
         message=request.message,
-        conversation_id=str(conversation_id)
+        conversation_id=thread_id
     )
 
     return ChatResponse(
