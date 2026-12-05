@@ -11,8 +11,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
-from backend.models import Student, CareerGoal
-
+from backend.models import Student, CareerGoal, User
+from backend.security import get_current_user
 
 # ==============================
 # CREATE THE STUDENT ROUTER
@@ -58,6 +58,24 @@ class StudentCreate(BaseModel):
 
         return value
 
+
+class StudentProfileCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=50)
+    department: str = Field(min_length=2, max_length=100)
+    current_year: int = Field(ge=1, le=6)
+    age: int = Field(ge=16, le=100)
+
+    @field_validator("name", "department")
+    @classmethod
+    def validate_text_fields(cls, value):
+        value = value.strip()
+
+        if not value:
+            raise ValueError(
+                "This field cannot be empty or contain only spaces"
+            )
+
+        return value
 
 class StudentResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -164,6 +182,77 @@ def get_students(
 
     return students
 
+
+# CREATE PROFILE FOR THE LOGGED-IN USER
+
+@router.post(
+    "/me",
+    status_code=status.HTTP_201_CREATED,
+    response_model=StudentCreateResponse
+)
+def create_my_student_profile(
+    student: StudentProfileCreate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    statement = select(Student).where(
+        Student.user_id == current_user.id
+    )
+
+    existing_student = db.execute(
+        statement
+    ).scalar_one_or_none()
+
+    if existing_student is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Student profile already exists"
+        )
+
+    new_student = Student(
+        user_id=current_user.id,
+        name=student.name,
+        email=current_user.email,
+        department=student.department,
+        year=student.current_year,
+        age=student.age
+    )
+
+    db.add(new_student)
+    db.commit()
+    db.refresh(new_student)
+
+    return {
+        "message": "Student profile created successfully",
+        "student": new_student
+    }
+
+
+# GET PROFILE FOR THE LOGGED-IN USER
+
+@router.get(
+    "/me",
+    response_model=StudentResponse
+)
+def get_my_student_profile(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    statement = select(Student).where(
+        Student.user_id == current_user.id
+    )
+
+    student = db.execute(
+        statement
+    ).scalar_one_or_none()
+
+    if student is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Student profile not found"
+        )
+
+    return student
 
 # CREATE A STUDENT
 
