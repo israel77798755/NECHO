@@ -7,10 +7,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.graph import StateGraph, MessagesState, START, END
 from langgraph.checkpoint.memory import MemorySaver
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session
-from backend.database import get_db
-from backend.models import Student
+
 import json
 from backend.schemas import CareerRoadmapResponse
 # Define the chatbot node
@@ -117,6 +114,7 @@ def get_ai_response(
     raise RuntimeError(
         "Gemini returned an unsupported response format."
     )
+
 def generate_career_roadmap(
     career_goal: str,
     current_level: str,
@@ -155,22 +153,48 @@ def generate_career_roadmap(
     for the student's current level.
     """
 
+    # Ask Gemini to generate the roadmap
     response = model.invoke(prompt)
 
     content = response.content
 
+    # Extract text if Gemini returns content blocks
+    if isinstance(content, list):
+        text_parts = [
+            block["text"]
+            for block in content
+            if isinstance(block, dict)
+            and block.get("type") == "text"
+            and isinstance(block.get("text"), str)
+        ]
+
+        content = "\n".join(text_parts)
+
+    # Check that the response is text
     if not isinstance(content, str):
         raise RuntimeError(
             "Gemini returned an unsupported roadmap format."
         )
 
+    content = content.strip()
+
+    # Remove Markdown code fences if Gemini includes them
+    if content.startswith("```"):
+        lines = content.splitlines()
+
+        if lines[-1].strip() == "```":
+            content = "\n".join(lines[1:-1]).strip()
+
+    # Convert JSON text into a Python dictionary
     try:
         roadmap_data = json.loads(content)
+
     except json.JSONDecodeError as exc:
         raise RuntimeError(
             "Gemini returned invalid JSON for the roadmap."
         ) from exc
 
+    # Validate the generated roadmap using Pydantic
     return CareerRoadmapResponse.model_validate(
         roadmap_data
     )

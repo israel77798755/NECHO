@@ -8,6 +8,7 @@ from backend.routers import auth, uploads
 from fastapi.middleware.cors import CORSMiddleware
 import time
 from backend.config import DEBUG, ALLOWED_ORIGINS
+from backend.routers.roadmap import router as roadmap_router
 
 # Load environment variables from .env
 load_dotenv()
@@ -81,7 +82,7 @@ app.include_router(students_router)
 app.include_router(chat_router)
 app.include_router(auth.router)
 app.include_router(uploads.router)
-
+app.include_router(roadmap_router)
 
 # ==============================
 # ROOT AND HEALTH ENDPOINTS
