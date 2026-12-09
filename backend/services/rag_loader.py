@@ -4,7 +4,7 @@ import re
 
 from bs4 import BeautifulSoup
 from langchain_core.documents import Document
-
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 # Find the root directory of the NECHO project.
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -68,10 +68,9 @@ def load_roadmap_documents() -> list[Document]:
             )
 
             page_content = (
-                f"Roadmap: {title}\n"
-                f"Category: {category}\n\n"
-                f"{roadmap_text}"
-            )
+                             f"{title} is a roadmap in the {category} category.\n\n"
+                             f"{roadmap_text}"
+)
 
             document = Document(
                 page_content=page_content,
@@ -92,3 +91,26 @@ def load_roadmap_documents() -> list[Document]:
         )
 
     return documents
+
+def split_roadmap_documents(
+    documents: list[Document]
+) -> list[Document]:
+    """Split roadmap documents into smaller overlapping chunks."""
+
+    text_splitter = RecursiveCharacterTextSplitter(
+        chunk_size=1000,
+        chunk_overlap=150,
+        add_start_index=True,
+        separators=["\n\n", "\n", ". ", " ", ""],
+        strip_whitespace=True
+    )
+
+    chunks = text_splitter.split_documents(documents)
+
+    # Remove chunks that contain only roadmap headings.
+    chunks = [
+        chunk for chunk in chunks
+        if len(chunk.page_content) >= 200
+    ]
+
+    return chunks
