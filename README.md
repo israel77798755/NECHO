@@ -1,4 +1,5 @@
-# NECHO — AI-Powered Technology Career Guidance Platform
+#                      NECHO  
+      AI-Powered Technology Career Guidance Platform
 
 NECHO is an AI-powered technology career guidance platform designed to help students explore technology careers, develop relevant skills, and follow structured learning paths.
 
