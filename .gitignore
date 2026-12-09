@@ -10,3 +10,8 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+# Local roadmap knowledge base
+knowledge_base/roadmap/*.html
+
+# Generated FAISS vector index
+storage/faiss_index/
